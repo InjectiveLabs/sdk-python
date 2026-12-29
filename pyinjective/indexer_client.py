@@ -314,10 +314,12 @@ class IndexerClient:
         direction: Optional[str] = None,
         subaccount_total_positions: Optional[bool] = None,
         pagination: Optional[PaginationOption] = None,
+        account_address: Optional[str] = None,
     ) -> Dict[str, Any]:
         return await self.derivative_api.fetch_positions_v2(
             market_ids=market_ids,
             subaccount_id=subaccount_id,
+            account_address=account_address,
             direction=direction,
             subaccount_total_positions=subaccount_total_positions,
             pagination=pagination,
