@@ -135,11 +135,13 @@ class IndexerGrpcDerivativeApi:
         direction: Optional[str] = None,
         subaccount_total_positions: Optional[bool] = None,
         pagination: Optional[PaginationOption] = None,
+        account_address: Optional[str] = None,
     ) -> Dict[str, Any]:
         pagination = pagination or PaginationOption()
         request = exchange_derivative_pb.PositionsV2Request(
             market_ids=market_ids,
             subaccount_id=subaccount_id,
+            account_address=account_address,
             skip=pagination.skip,
             limit=pagination.limit,
             start_time=pagination.start_time,

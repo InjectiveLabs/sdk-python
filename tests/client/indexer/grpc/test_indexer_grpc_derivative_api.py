@@ -1,9 +1,12 @@
+from unittest.mock import AsyncMock
+
 import grpc
 import pytest
 
 from pyinjective.client.indexer.grpc.indexer_grpc_derivative_api import IndexerGrpcDerivativeApi
 from pyinjective.client.model.pagination import PaginationOption
 from pyinjective.core.network import DisabledCookieAssistant, Network
+from pyinjective.indexer_client import IndexerClient
 from pyinjective.proto.exchange import injective_derivative_exchange_rpc_pb2 as exchange_derivative_pb
 from tests.client.indexer.configurable_derivative_query_servicer import ConfigurableDerivativeQueryServicer
 
@@ -697,6 +700,33 @@ class TestIndexerGrpcDerivativeApi:
         }
 
         assert result_orders == expected_orders
+
+    @pytest.mark.asyncio
+    async def test_fetch_positions_v2_account_filter(self):
+        client = IndexerClient(Network.devnet())
+        fetch = AsyncMock(return_value=exchange_derivative_pb.PositionsV2Response())
+        client.derivative_api._stub.PositionsV2 = fetch
+        address = "inj1clw20s2uxeyxtam6f7m84vgae92s9eh7vygagt"
+        pagination = PaginationOption(skip=5, limit=10)
+        try:
+            await client.fetch_derivative_positions_v2(account_address=address, pagination=pagination)
+            assert fetch.await_args.args[0] == exchange_derivative_pb.PositionsV2Request(
+                account_address=address, skip=5, limit=10
+            )
+
+            # Existing positional calls must still bind the fifth argument to pagination.
+            await client.fetch_derivative_positions_v2(["market"], "subaccount", "short", True, pagination)
+            assert fetch.await_args.args[0] == exchange_derivative_pb.PositionsV2Request(
+                market_ids=["market"],
+                subaccount_id="subaccount",
+                direction="short",
+                subaccount_total_positions=True,
+                skip=5,
+                limit=10,
+            )
+        finally:
+            await client.close_exchange_channel()
+            await client.close_explorer_channel()
 
     @pytest.mark.asyncio
     async def test_fetch_positions_v2(
